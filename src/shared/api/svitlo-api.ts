@@ -29,6 +29,7 @@ async function saveSnapshot(path: string, data: unknown) {
 export async function readSnapshot<T>(
   path: string,
   parse: (value: unknown) => T,
+  maxAge = snapshotMaxAge,
 ): Promise<Snapshot<T> | null> {
   try {
     const cache = await caches.open(cacheName);
@@ -37,7 +38,7 @@ export async function readSnapshot<T>(
     if (!response) return null;
     const { data, savedAt } = await response.json();
     const age = Date.now() - savedAt;
-    if (Number.isFinite(savedAt) && age >= 0 && age < snapshotMaxAge) {
+    if (Number.isFinite(savedAt) && age >= 0 && age < maxAge) {
       return { data: parse(data), savedAt };
     }
     await cache.delete(key);

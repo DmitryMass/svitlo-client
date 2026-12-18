@@ -33,16 +33,20 @@ export function useCooldown(error: Error | null) {
   );
 }
 
-function useScheduleFeed<T>(
+export function useCachedFeed<T>(
   path: string,
   date: string,
   now: number,
   online: boolean,
   parse: (value: unknown) => T,
+  refreshMs = 5 * 60_000,
+  maxAge = snapshotMaxAge,
 ) {
   const queryKey = ['svitlo', path, date];
   const query = useQuery({
     queryKey,
+    staleTime: refreshMs,
+    refetchInterval: refreshMs,
     queryFn: ({ signal }) => fetchSchedule(path, parse, signal),
   });
 
@@ -50,7 +54,7 @@ function useScheduleFeed<T>(
   // force a returning user to wait for a timeout. Network data always wins.
   const copy = useQuery({
     queryKey: [...queryKey, 'offline'],
-    queryFn: () => readSnapshot(path, parse),
+    queryFn: () => readSnapshot(path, parse, maxAge),
     enabled: !query.data,
     networkMode: 'always',
     refetchInterval: false,
@@ -61,7 +65,7 @@ function useScheduleFeed<T>(
   const retryIn = useCooldown(query.error);
   // An installed PWA can remain open offline long after it read a valid copy.
   const savedAt = query.dataUpdatedAt || copy.data?.savedAt;
-  const expired = savedAt !== undefined && now - savedAt >= snapshotMaxAge;
+  const expired = savedAt !== undefined && now - savedAt >= maxAge;
   const data = expired ? undefined : (query.data ?? copy.data?.data);
   return {
     data,
@@ -86,14 +90,14 @@ export function useOutages(dsoId: DsoId, date: string, now: number) {
   const online = useSyncExternalStore(subscribe, () =>
     onlineManager.isOnline(),
   );
-  const planned = useScheduleFeed(
+  const planned = useCachedFeed(
     `planned-outages/${dsoId}`,
     date,
     now,
     online,
     parsePlanned,
   );
-  const probable = useScheduleFeed(
+  const probable = useCachedFeed(
     `probable-outages/${dsoId}`,
     date,
     now,

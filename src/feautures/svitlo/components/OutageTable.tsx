@@ -57,7 +57,7 @@ export function OutageTable({
       {periods.length ? (
         <ol
           id={listId}
-          className="intervals"
+          className="intervals soft-enter"
           aria-label={
             forecast ? 'Прогнозовані відключення' : 'Інтервали графіка'
           }
@@ -73,22 +73,28 @@ export function OutageTable({
                 data-past={index < past || undefined}
                 aria-current={current ? 'time' : undefined}
               >
-                <span className="slot-icon">
-                  <Icon size={17} aria-hidden />
-                </span>
-                <span className="period">
-                  <time>{minutesToTime(start)}</time>
-                  <span aria-hidden>–</span>
-                  <span className="sr-only">до</span>
-                  <span>{minutesToTime(end)}</span>
-                </span>
-                {current && (
-                  <span className="now-dot">
-                    <span className="sr-only">Зараз</span>
-                  </span>
-                )}
-                <span className="slot-label">{label}</span>
-                <span className="slot-duration">{duration(end - start)}</span>
+                <div className="interval-clip">
+                  <div className="interval-line">
+                    <span className="slot-icon">
+                      <Icon size={17} aria-hidden />
+                    </span>
+                    <span className="period">
+                      <time>{minutesToTime(start)}</time>
+                      <span aria-hidden>–</span>
+                      <span className="sr-only">до</span>
+                      <span>{minutesToTime(end)}</span>
+                    </span>
+                    {current && (
+                      <span className="now-dot">
+                        <span className="sr-only">Зараз</span>
+                      </span>
+                    )}
+                    <span className="slot-label">{label}</span>
+                    <span className="slot-duration">
+                      {duration(end - start)}
+                    </span>
+                  </div>
+                </div>
               </li>
             );
           })}

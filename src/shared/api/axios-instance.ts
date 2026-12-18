@@ -47,11 +47,13 @@ function isTimeout(error: unknown) {
   );
 }
 
-export function errorMessage(error: Error) {
+export function errorMessage(error: Error, weather = false) {
   if (error instanceof RateLimitError || error instanceof InvalidScheduleError)
     return error.message;
   if (isTimeout(error)) return 'Сервіс надто довго не відповідає.';
   if (axios.isAxiosError(error) && !error.response)
     return 'Перевірте підключення до інтернету.';
-  return 'Не вдалося отримати дані від YASNO.';
+  return weather
+    ? 'Не вдалося отримати погоду від Open-Meteo.'
+    : 'Не вдалося отримати дані від YASNO.';
 }

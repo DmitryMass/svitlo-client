@@ -25,6 +25,7 @@ import { GroupSelector } from './GroupSelector';
 import { OutageTable } from './OutageTable';
 import { ProviderSelector } from './ProviderSelector';
 import { ThemePicker } from './ThemePicker';
+import { WeatherCard } from './WeatherCard';
 
 function PlanNotice({
   schedule,
@@ -241,6 +242,13 @@ export function OutageSchedule() {
             }
           />
         )}
+        <WeatherCard
+          today={date}
+          minute={minute}
+          now={now.getTime()}
+          online={online}
+          wide={wide}
+        />
       </main>
       <footer>
         <span>Київський час</span>
@@ -249,7 +257,7 @@ export function OutageSchedule() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Джерело — YASNO <ExternalLink size={13} aria-hidden />
+          Графіки — YASNO <ExternalLink size={13} aria-hidden />
         </a>
       </footer>
     </div>

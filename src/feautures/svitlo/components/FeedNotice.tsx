@@ -3,6 +3,7 @@ import { errorMessage } from '@/shared/api/axios-instance';
 import { formatUpdate } from '@/shared/utils/time';
 
 interface NoticeProps {
+  weather?: boolean;
   online: boolean;
   today: string;
   feed: {
@@ -14,12 +15,12 @@ interface NoticeProps {
   };
 }
 
-export function FeedNotice({ online, today, feed }: NoticeProps) {
+export function FeedNotice({ online, today, feed, weather }: NoticeProps) {
   if (online && !feed.error) return null;
   const saved = formatUpdate(feed.savedAt, today);
   const message = !online
     ? 'Немає інтернету.'
-    : feed.error && errorMessage(feed.error);
+    : feed.error && errorMessage(feed.error, weather);
   const Icon = online ? AlertCircle : WifiOff;
 
   return (
@@ -30,7 +31,7 @@ export function FeedNotice({ online, today, feed }: NoticeProps) {
           <strong>{message}</strong>{' '}
           {saved
             ? `Збережено ${saved}. Дані могли змінитися.`
-            : !online && 'Графік оновиться, коли з’явиться зв’язок.'}
+            : !online && 'Дані оновляться, коли з’явиться зв’язок.'}
         </p>
         {online && (
           <button

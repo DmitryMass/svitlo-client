@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import './feautures/svitlo/schedule.css';
 @import './feautures/svitlo/hero.css';
+@import './feautures/svitlo/weather.css';
 
 @custom-variant dark (&:is(.dark *));
 
