@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import './feautures/svitlo/schedule.css';
+@import './feautures/svitlo/hero.css';
 
 @custom-variant dark (&:is(.dark *));
 

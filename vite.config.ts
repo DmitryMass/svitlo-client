@@ -14,15 +14,15 @@ export default defineConfig({
     svgr(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/*.png', 'icons/*.jpg'],
+      includeManifestIcons: false,
       manifest: {
-        name: 'Графік відключень світла',
+        name: 'Світло у Дніпрі',
         short_name: 'Світло',
-        description: 'Графік відключень світла Дніпро',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        lang: 'uk',
+        description: 'Графіки відключень ДТЕК і ЦЕК у Дніпрі',
+        theme_color: '#f4f6fa',
+        background_color: '#f4f6fa',
         display: 'standalone',
-        orientation: 'portrait',
         scope: '/',
         start_url: '/',
         icons: [
@@ -53,26 +53,13 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff2}'],
+        globIgnores: ['vite.svg'],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/api\./i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 300, // 5 minutes
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-            },
-          },
-        ],
+        // The client explicitly marks validated offline schedules as saved copies.
+        navigateFallbackDenylist: [/^\/svitlo\//],
       },
       devOptions: {
         enabled: false,
@@ -80,6 +67,11 @@ export default defineConfig({
       },
     }),
   ],
+  server: {
+    proxy: {
+      '/svitlo/': 'http://localhost:3000',
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

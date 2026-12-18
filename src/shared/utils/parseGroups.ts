@@ -1,96 +1,154 @@
-import type {
-  Group,
-  OutageInterval,
-  PlannedOutagesResponse,
-  ProbableOutagesResponse,
-} from '@/shared/types/svitlo.types';
+import * as z from 'zod/mini';
+import {
+  isGroup,
+  type DsoId,
+  type Group,
+  type OutageInterval,
+  type PlannedOutageGroup,
+  type PlannedOutagesResponse,
+  type ProbableOutagesResponse,
+  type SlotType,
+} from '../types/svitlo.types.ts';
+import { scheduleDate } from './time.ts';
 
-/**
- * Извлекает список групп из ответа API плановых отключений
- * @param data - ответ от API плановых отключений
- * @returns массив уникальных групп
- */
-export const parseGroupsFromPlanned = (
-  data: PlannedOutagesResponse,
-): Group[] => {
-  return Object.keys(data) as Group[];
-};
+export class InvalidScheduleError extends Error {
+  constructor() {
+    super('Не вдалося прочитати графік.');
+  }
+}
 
-/**
- * Извлекает список групп из ответа API возможных отключений
- * @param data - ответ от API возможных отключений
- * @param dsoId - ID провайдера
- * @returns массив уникальных групп
- */
-export const parseGroupsFromProbable = (
-  data: ProbableOutagesResponse,
-  dsoId: number,
-): Group[] => {
-  const regionData = data['3'];
-  if (!regionData) return [];
+const slotType = z.pipe(
+  z.string().check(z.minLength(1)),
+  z.transform((type): SlotType => {
+    if (type === 'NotPlanned' || type === 'Definite' || type === 'Possible')
+      return type;
+    return 'Unknown';
+  }),
+);
 
-  const dsoData = regionData.dsos[dsoId.toString()];
-  if (!dsoData) return [];
+const slots = z
+  .array(
+    z.object({
+      start: z.int().check(z.gte(0)),
+      end: z.int().check(z.lte(1440)),
+      type: slotType,
+    }),
+  )
+  .check(
+    z.refine((list) =>
+      list.every(
+        ({ start, end }, i) =>
+          start < end && (i === 0 || start >= list[i - 1].end),
+      ),
+    ),
+  );
 
-  return Object.keys(dsoData.groups) as Group[];
-};
+function validDate(value: string) {
+  if (
+    !/^\d{4}-\d\d-\d\d(?:T|$)/.test(value) ||
+    !Number.isFinite(Date.parse(value))
+  )
+    return false;
+  // Date.parse can silently roll a nonexistent day into the following month.
+  const date = value.slice(0, 10);
+  return new Date(date).toISOString().startsWith(date);
+}
 
-/**
- * Получает слоты отключений для конкретной группы из плановых отключений
- * @param data - ответ от API
- * @param group - группа отключений
- * @param day - день (today или tomorrow)
- * @returns объект с массивом интервалов отключений и статусом
- */
-export const getPlannedSlotsForGroup = (
-  data: PlannedOutagesResponse | undefined,
-  group: Group,
-  day: 'today' | 'tomorrow' = 'today',
-): { slots: OutageInterval[]; status: string } => {
-  if (!data || !data[group]) return { slots: [], status: 'ScheduleApplies' };
-  const schedule = data[group][day];
-  return { slots: schedule.slots, status: schedule.status };
-};
+const schedule = z.object({
+  slots,
+  date: z.string().check(z.refine(validDate)),
+  status: z.string().check(z.minLength(1)),
+});
 
-/**
- * Получает слоты отключений для конкретной группы на сегодня из возможных отключений
- * @param data - ответ от API
- * @param group - группа отключений
- * @param dsoId - ID провайдера
- * @param dayIndex - индекс дня (0 = сегодня, 1 = завтра, и т.д.)
- * @returns массив интервалов отключений
- */
-export const getProbableSlotsForGroup = (
-  data: ProbableOutagesResponse | undefined,
-  group: Group,
-  dsoId: number,
-  dayIndex: number = 0,
-): OutageInterval[] => {
-  if (!data) return [];
+const planned = z
+  .object({
+    today: z.nullish(schedule),
+    tomorrow: z.nullish(schedule),
+    updatedOn: z.nullish(z.string()),
+  })
+  .check(z.refine((group) => Boolean(group.today || group.tomorrow)));
 
-  const regionData = data['3'];
-  if (!regionData) return [];
+const weekday = z.optional(slots);
+const probable = z.object({
+  slots: z
+    .object({
+      0: weekday,
+      1: weekday,
+      2: weekday,
+      3: weekday,
+      4: weekday,
+      5: weekday,
+      6: weekday,
+    })
+    .check(z.refine((days) => Object.values(days).some(Array.isArray))),
+});
 
-  const dsoData = regionData.dsos[dsoId.toString()];
-  if (!dsoData) return [];
+function parseGroups<T>(
+  data: unknown,
+  schema: z.ZodMiniType<T>,
+): Record<Group, T> {
+  if (!data || typeof data !== 'object' || Array.isArray(data))
+    throw new InvalidScheduleError();
+  const groups: Record<Group, T> = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (!isGroup(key)) continue;
+    const parsed = schema.safeParse(value);
+    if (!parsed.success) throw new InvalidScheduleError();
+    groups[key] = parsed.data;
+  }
+  if (!Object.keys(groups).length) throw new InvalidScheduleError();
+  return groups;
+}
 
-  const groupData = dsoData.groups[group];
-  if (!groupData) return [];
+export function parsePlanned(data: unknown): PlannedOutagesResponse {
+  return parseGroups(data, planned);
+}
 
-  return groupData.slots[dayIndex.toString()] || [];
-};
+export function parseProbable(
+  data: unknown,
+  dsoId: DsoId,
+): ProbableOutagesResponse {
+  const response = data as ProbableOutagesResponse | null;
+  const groups = parseGroups(response?.[3]?.dsos?.[dsoId]?.groups, probable);
+  return { 3: { dsos: { [dsoId]: { groups } } } };
+}
 
-export const ALL_GROUPS: Group[] = [
-  '1.1',
-  '1.2',
-  '2.1',
-  '2.2',
-  '3.1',
-  '3.2',
-  '4.1',
-  '4.2',
-  '5.1',
-  '5.2',
-  '6.1',
-  '6.2',
-];
+const compareGroup = new Intl.Collator('uk-UA', { numeric: true });
+
+export function availableGroups(
+  planned: PlannedOutagesResponse | undefined,
+  probable: ProbableOutagesResponse | undefined,
+  dsoId: DsoId,
+) {
+  const groups = new Set([
+    ...Object.keys(planned ?? {}),
+    ...Object.keys(probable?.[3].dsos[dsoId]?.groups ?? {}),
+  ]);
+  return Array.from(groups).filter(isGroup).sort(compareGroup.compare);
+}
+
+export function scheduleForDate(
+  group: PlannedOutageGroup | undefined,
+  key: string,
+) {
+  // At midnight a still cached "tomorrow" can already be today's schedule.
+  return [group?.today, group?.tomorrow].find(
+    (day) => day && scheduleDate(day.date) === key,
+  );
+}
+
+export function withGaps(slots: OutageInterval[]): OutageInterval[] {
+  if (!slots.length) return [];
+  const result: OutageInterval[] = [];
+  let minute = 0;
+  for (const slot of slots) {
+    if (slot.start > minute)
+      result.push({ start: minute, end: slot.start, type: 'Unknown' });
+    const previous = result.at(-1);
+    if (previous?.type === slot.type) previous.end = slot.end;
+    else result.push({ ...slot });
+    minute = slot.end;
+  }
+  if (minute < 1440) result.push({ start: minute, end: 1440, type: 'Unknown' });
+  return result;
+}

@@ -3,16 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>Графік відключень світла</title>
-    <meta name="description" content="Графік відключень світла Дніпро" />
-    <meta name="keywords" content="графік відключень світла, дніпро, відключення світла" />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/onest/files/onest-cyrillic-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Світло у Дніпрі — графіки відключень ДТЕК і ЦЕК</title>
+    <meta
+      name="description"
+      content="Графіки відключень світла у Дніпрі на сьогодні й завтра та прогноз на тиждень для груп ДТЕК і ЦЕК."
+    />
+    <meta
+      name="keywords"
+      content="графік відключень світла, дніпро, відключення світла"
+    />
     <meta name="author" content="Dmitry Moskalenko" />
     <meta name="robots" content="index, follow" />
     <meta name="google" content="notranslate" />
 
     <!-- PWA Meta Tags -->
-    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#10131e"
+    />
+    <meta name="theme-color" content="#f4f6fa" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -20,9 +48,11 @@
 
     <!-- Apple Touch Icons -->
     <link rel="apple-touch-icon" href="/icons/apple-icon-180.png" />
-
   </head>
   <body>
+    <noscript
+      >Увімкніть JavaScript, щоб переглянути графік відключень.</noscript
+    >
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

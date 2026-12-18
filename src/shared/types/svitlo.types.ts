@@ -1,64 +1,47 @@
-export type Provider = 'dtek' | 'tsek';
-export type DsoId = 301 | 303;
+export const operators = { dtek: 301, tsek: 303 } as const;
+export type Provider = keyof typeof operators;
+export type DsoId = (typeof operators)[Provider];
+export type Group = `${number}.${number}`;
+export type Day = 'today' | 'tomorrow';
 
-export type Group =
-  | '1.1'
-  | '1.2'
-  | '2.1'
-  | '2.2'
-  | '3.1'
-  | '3.2'
-  | '4.1'
-  | '4.2'
-  | '5.1'
-  | '5.2'
-  | '6.1'
-  | '6.2';
+export const isProvider = (value: unknown): value is Provider =>
+  value === 'dtek' || value === 'tsek';
+
+export const isGroup = (value: unknown): value is Group =>
+  typeof value === 'string' && /^\d+\.\d+$/.test(value);
+
+export const isDay = (value: unknown): value is Day =>
+  value === 'today' || value === 'tomorrow';
+
+export type SlotType = 'Definite' | 'NotPlanned' | 'Possible' | 'Unknown';
 
 export interface OutageInterval {
   start: number;
   end: number;
-  type: 'Definite' | 'NotPlanned' | 'Possible';
+  type: SlotType;
 }
 
 export interface PlannedOutageSchedule {
   slots: OutageInterval[];
   date: string;
-  status: 'ScheduleApplies' | 'WaitingForSchedule' | string;
+  status: string;
 }
 
 export interface PlannedOutageGroup {
-  today: PlannedOutageSchedule;
-  tomorrow: PlannedOutageSchedule;
-  updatedOn: string;
+  today?: PlannedOutageSchedule | null;
+  tomorrow?: PlannedOutageSchedule | null;
+  updatedOn?: string | null;
 }
 
 export type PlannedOutagesResponse = Record<Group, PlannedOutageGroup>;
 
-export interface ProbableOutageSlots {
-  [dayIndex: string]: OutageInterval[];
-}
-
 export interface ProbableOutageGroup {
-  slots: ProbableOutageSlots;
+  // Keys "0" through "6" represent Monday through Sunday.
+  slots: Record<string, OutageInterval[]>;
 }
 
-export interface ProbableOutageDso {
-  groups: Record<Group, ProbableOutageGroup>;
-}
+export type ProbableGroups = Record<Group, ProbableOutageGroup>;
 
 export interface ProbableOutagesResponse {
-  [regionId: string]: {
-    dsos: {
-      [dsoId: string]: ProbableOutageDso;
-    };
-  };
+  3: { dsos: Partial<Record<DsoId, { groups: ProbableGroups }>> };
 }
-
-export const getDsoId = (provider: Provider): DsoId => {
-  return provider === 'dtek' ? 301 : 303;
-};
-
-export const getProvider = (dsoId: DsoId): Provider => {
-  return dsoId === 301 ? 'dtek' : 'tsek';
-};

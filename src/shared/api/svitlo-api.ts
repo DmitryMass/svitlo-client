@@ -1,24 +1,68 @@
-import {
-  type DsoId,
-  type PlannedOutagesResponse,
-  type ProbableOutagesResponse,
-} from '@/shared/types/svitlo.types';
-import { axiosInstance } from './axios-instance';
+import { axiosInstance, RateLimitError } from './axios-instance';
 
-export const getPlannedOutages = async (
-  dsoId: DsoId,
-): Promise<PlannedOutagesResponse> => {
-  const response = await axiosInstance.get<PlannedOutagesResponse>(
-    `planned-outages/${dsoId}`,
-  );
-  return response.data;
-};
+const cacheName = 'svitlo-outages-v1';
+export const snapshotMaxAge = 24 * 60 * 60_000;
+const limits = new Map<string, RateLimitError>();
 
-export const getProbableOutages = async (
-  dsoId: DsoId,
-): Promise<ProbableOutagesResponse> => {
-  const response = await axiosInstance.get<ProbableOutagesResponse>(
-    `probable-outages/${dsoId}`,
-  );
-  return response.data;
-};
+export interface Snapshot<T> {
+  data: T;
+  savedAt: number;
+}
+
+function cacheKey(path: string) {
+  return new URL(axiosInstance.getUri({ url: path }), window.location.origin)
+    .href;
+}
+
+async function saveSnapshot(path: string, data: unknown) {
+  try {
+    const cache = await caches.open(cacheName);
+    await cache.put(
+      cacheKey(path),
+      Response.json({ data, savedAt: Date.now() }),
+    );
+  } catch {
+    // Storage is optional in private mode and on devices with no free space.
+  }
+}
+
+export async function readSnapshot<T>(
+  path: string,
+  parse: (value: unknown) => T,
+): Promise<Snapshot<T> | null> {
+  try {
+    const cache = await caches.open(cacheName);
+    const key = cacheKey(path);
+    const response = await cache.match(key);
+    if (!response) return null;
+    const { data, savedAt } = await response.json();
+    const age = Date.now() - savedAt;
+    if (Number.isFinite(savedAt) && age >= 0 && age < snapshotMaxAge) {
+      return { data: parse(data), savedAt };
+    }
+    await cache.delete(key);
+  } catch {
+    // A missing, corrupt or outdated copy must never become an active schedule.
+  }
+  return null;
+}
+
+export async function fetchSchedule<T>(
+  path: string,
+  parse: (value: unknown) => T,
+  signal: AbortSignal,
+): Promise<T> {
+  // A focus, reconnect or operator switch must also respect Retry-After.
+  const limit = limits.get(path);
+  if (limit && Date.now() < limit.retryAt) throw limit;
+  limits.delete(path);
+  try {
+    const response = await axiosInstance.get<unknown>(path, { signal });
+    const data = parse(response.data);
+    void saveSnapshot(path, data);
+    return data;
+  } catch (error) {
+    if (error instanceof RateLimitError) limits.set(path, error);
+    throw error;
+  }
+}

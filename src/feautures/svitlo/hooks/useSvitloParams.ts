@@ -1,89 +1,75 @@
-import type { Group, Provider } from '@/shared/types/svitlo.types';
-import { localStorageService } from '@/shared/utils/localStorage';
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-export type Day = 'today' | 'tomorrow';
+import {
+  isDay,
+  isGroup,
+  isProvider,
+  type Day,
+  type Group,
+  type Provider,
+} from '@/shared/types/svitlo.types';
+import {
+  savedDay,
+  savedGroup,
+  savedProvider,
+  savePreferences,
+} from '@/shared/utils/localStorage';
 
-export const useSvitloParams = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+export function useSvitloParams() {
+  const [params, setParams] = useSearchParams();
+  const urlProvider = params.get('provider');
+  const urlGroup = params.get('group');
+  const urlDay = params.get('day');
 
-  const provider =
-    (searchParams.get('provider') as Provider) ||
-    localStorageService.getProvider() ||
-    'dtek';
-  const group =
-    (searchParams.get('group') as Group) ||
-    localStorageService.getGroup() ||
-    '1.1';
-  const day =
-    (searchParams.get('day') as Day) || localStorageService.getDay() || 'today';
+  const provider = isProvider(urlProvider)
+    ? urlProvider
+    : (savedProvider() ?? 'dtek');
+  const group = isGroup(urlGroup) ? urlGroup : (savedGroup(provider) ?? '1.1');
+  const day = isDay(urlDay) ? urlDay : (savedDay() ?? 'today');
 
   useEffect(() => {
-    const urlProvider = searchParams.get('provider');
-    const urlGroup = searchParams.get('group');
-    const urlDay = searchParams.get('day');
+    if (urlProvider === provider && urlGroup === group && urlDay === day)
+      return;
+    const normalized = new URLSearchParams(params);
+    normalized.set('provider', provider);
+    normalized.set('group', group);
+    normalized.set('day', day);
+    setParams(normalized, { replace: true });
+  }, [provider, day, group, urlProvider, urlGroup, urlDay, params, setParams]);
 
-    if (!urlProvider || !urlGroup || !urlDay) {
-      const savedPreferences = localStorageService.getPreferences();
+  function select(
+    changes: Partial<{ provider: Provider; group: Group; day: Day }>,
+  ) {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) next.set(key, value);
+    setParams(next);
+  }
 
-      setSearchParams(
-        (prev) => {
-          const newParams = new URLSearchParams(prev);
-          if (!urlProvider && savedPreferences.provider) {
-            newParams.set('provider', savedPreferences.provider);
-          }
-          if (!urlGroup && savedPreferences.group) {
-            newParams.set('group', savedPreferences.group);
-          }
-          if (!urlDay && savedPreferences.day) {
-            newParams.set('day', savedPreferences.day);
-          }
-          return newParams;
-        },
-        { replace: true },
-      );
-    }
-  }, []);
-
-  const setProvider = useCallback(
-    (newProvider: Provider) => {
-      localStorageService.saveProvider(newProvider);
-
-      setSearchParams((prev) => {
-        const newParams = new URLSearchParams(prev);
-        newParams.set('provider', newProvider);
-        return newParams;
-      });
+  return {
+    provider,
+    group,
+    day,
+    setProvider: (next: Provider) => {
+      if (next !== provider)
+        select({ provider: next, group: savedGroup(next) ?? '1.1' });
     },
-    [setSearchParams],
-  );
-
-  const setGroup = useCallback(
-    (newGroup: Group) => {
-      localStorageService.saveGroup(newGroup);
-
-      setSearchParams((prev) => {
-        const newParams = new URLSearchParams(prev);
-        newParams.set('group', newGroup);
-        return newParams;
-      });
+    setGroup: (next: Group) => {
+      if (next !== group) select({ group: next });
     },
-    [setSearchParams],
-  );
-
-  const setDay = useCallback(
-    (newDay: Day) => {
-      localStorageService.saveDay(newDay);
-
-      setSearchParams((prev) => {
-        const newParams = new URLSearchParams(prev);
-        newParams.set('day', newDay);
-        return newParams;
-      });
+    setDay: (next: Day) => {
+      if (next !== day) select({ day: next });
     },
-    [setSearchParams],
-  );
+  };
+}
 
-  return { provider, group, day, setProvider, setGroup, setDay };
-};
+export function useSaveSelection(
+  provider: Provider,
+  group: Group,
+  day: Day,
+  valid: boolean,
+) {
+  useEffect(() => {
+    if (valid) savePreferences(provider, group, day);
+  }, [provider, group, day, valid]);
+}
