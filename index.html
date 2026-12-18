@@ -36,6 +36,32 @@
 
     <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#f4f6fa" />
+    <style>
+      html { background: #f4f6fa; color: #161f34; }
+      html[data-theme="dark"] { background: #10131e; color: #f6f8ff; }
+      #app-start {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 12px;
+        padding: 24px;
+        text-align: center;
+        font: 500 16px/1.5 system-ui, sans-serif;
+      }
+      #app-start strong { font-size: 22px; letter-spacing: -.04em; }
+      #app-start button {
+        padding: 12px 20px;
+        border: 0;
+        border-radius: 14px;
+        background: #315de3;
+        color: white;
+        font: inherit;
+        cursor: pointer;
+      }
+      #app-start[hidden], #app-start [hidden] { display: none; }
+    </style>
     <script>
       // Apply the saved palette before the first paint.
       let choice = 'system';
@@ -64,7 +90,42 @@
     <noscript
       >Увімкніть JavaScript, щоб переглянути графік відключень.</noscript
     >
-    <div id="root"></div>
+    <div id="root">
+      <div id="app-start" role="status" hidden>
+        <img src="/favicon.svg" alt="" width="48" height="48" />
+        <strong>Світло</strong>
+        <span>Завантажуємо графік…</span>
+        <button type="button" hidden>Спробувати ще раз</button>
+      </div>
+    </div>
+    <script>
+      // React replaces this shell on the first render. Keep a retry available
+      // even if the main module cannot be downloaded after a deployment.
+      (() => {
+        const start = document.getElementById('app-start');
+        const retry = start.querySelector('button');
+        retry.onclick = () => location.reload();
+        start.hidden = false;
+        function offerRetry(message) {
+          if (!start.isConnected) return;
+          start.querySelector('span').textContent = message;
+          retry.hidden = false;
+        }
+        const timer = setTimeout(() => {
+          offerRetry('Завантаження триває довше, ніж зазвичай.');
+        }, 12000);
+        function onError(event) {
+          if (event.target instanceof HTMLScriptElement && event.target.type === 'module') {
+            clearTimeout(timer);
+            offerRetry('Не вдалося завантажити застосунок. Перевірте з’єднання.');
+          }
+        }
+        window.addEventListener('error', onError, true);
+        window.addEventListener('load', () => {
+          window.removeEventListener('error', onError, true);
+        }, {once: true});
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

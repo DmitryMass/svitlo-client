@@ -13,7 +13,8 @@ export default defineConfig({
     tailwindcss(),
     svgr(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // The app registers the worker and waits for active dialogs before reload.
+      injectRegister: false,
       includeManifestIcons: false,
       manifest: {
         name: 'Світло у Дніпрі',
