@@ -1,6 +1,14 @@
-import { ChevronDown, LayoutGrid, X } from 'lucide-react';
-import { useRef } from 'react';
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  LayoutGrid,
+  Search,
+  X,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
 import type { Group, Provider } from '@/shared/types/svitlo.types';
+import { AddressSearch } from './AddressSearch';
 
 interface GroupSelectorProps {
   value: Group;
@@ -18,6 +26,12 @@ export function GroupSelector({
   missing,
 }: GroupSelectorProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [searching, setSearching] = useState(false);
+
+  function select(group: Group) {
+    onValueChange(group);
+    dialog.current?.close();
+  }
 
   function open() {
     dialog.current?.showModal();
@@ -42,6 +56,7 @@ export function GroupSelector({
       <dialog
         ref={dialog}
         className="group-picker"
+        onClose={() => setSearching(false)}
         aria-labelledby="picker-title"
         onClick={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close();
@@ -49,8 +64,22 @@ export function GroupSelector({
       >
         <div className="picker-body">
           <div className="picker-heading">
+            {searching && (
+              <button
+                className="icon-button"
+                type="button"
+                aria-label="До списку груп"
+                onClick={() => setSearching(false)}
+              >
+                <ArrowLeft size={20} aria-hidden />
+              </button>
+            )}
             <h2 id="picker-title">
-              Група {provider === 'dtek' ? 'ДТЕК' : 'ЦЕК'}
+              {searching
+                ? 'Пошук за адресою'
+                : provider === 'dtek'
+                  ? 'Група ДТЕК'
+                  : 'Група ЦЕК'}
             </h2>
             <button
               type="button"
@@ -61,21 +90,38 @@ export function GroupSelector({
               <X aria-hidden size={20} />
             </button>
           </div>
-          <div className="group-grid">
-            {groups.map((group) => (
+          {searching ? (
+            <AddressSearch
+              key={provider}
+              provider={provider}
+              groups={groups}
+              onSelect={select}
+            />
+          ) : (
+            <>
               <button
-                key={group}
+                className="address-link"
                 type="button"
-                aria-pressed={value === group}
-                onClick={() => {
-                  onValueChange(group);
-                  dialog.current?.close();
-                }}
+                onClick={() => setSearching(true)}
               >
-                {group}
+                <Search size={19} aria-hidden />
+                Знайти групу за адресою
+                <ChevronRight size={18} aria-hidden />
               </button>
-            ))}
-          </div>
+              <div className="group-grid">
+                {groups.map((group) => (
+                  <button
+                    key={group}
+                    type="button"
+                    aria-pressed={value === group}
+                    onClick={() => select(group)}
+                  >
+                    {group}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </dialog>
     </>

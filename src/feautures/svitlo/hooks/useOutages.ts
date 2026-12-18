@@ -12,7 +12,7 @@ import { parsePlanned, parseProbable } from '@/shared/utils/parseGroups';
 
 const subscribe = (notify: () => void) => onlineManager.subscribe(notify);
 
-function useCooldown(error: Error | null) {
+export function useCooldown(error: Error | null) {
   const limit = error instanceof RateLimitError ? error : null;
   const [tick, setTick] = useState(0);
 

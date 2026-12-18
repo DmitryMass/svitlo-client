@@ -35,12 +35,23 @@
     <meta name="google" content="notranslate" />
 
     <!-- PWA Meta Tags -->
-    <meta
-      name="theme-color"
-      media="(prefers-color-scheme: dark)"
-      content="#10131e"
-    />
     <meta name="theme-color" content="#f4f6fa" />
+    <script>
+      // Apply the saved palette before the first paint.
+      let choice = 'system';
+      try {
+        const saved = localStorage.getItem('svitlo_theme');
+        if (saved === 'dark' || saved === 'light') choice = saved;
+      } catch {}
+      const dark =
+        choice === 'dark' ||
+        (choice === 'system' &&
+          matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.themeChoice = choice;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      if (dark)
+        document.querySelector('meta[name="theme-color"]').content = '#10131e';
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

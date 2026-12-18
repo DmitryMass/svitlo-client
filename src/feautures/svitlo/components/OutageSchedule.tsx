@@ -24,6 +24,7 @@ import { Forecast } from './Forecast';
 import { GroupSelector } from './GroupSelector';
 import { OutageTable } from './OutageTable';
 import { ProviderSelector } from './ProviderSelector';
+import { ThemePicker } from './ThemePicker';
 
 function PlanNotice({
   schedule,
@@ -163,7 +164,10 @@ export function OutageSchedule() {
             missing={missing}
           />
         </div>
-        <RefreshButton key={provider} {...feeds} />
+        <div className="header-actions">
+          <ThemePicker />
+          <RefreshButton key={provider} {...feeds} />
+        </div>
       </header>
 
       <main className="dashboard">

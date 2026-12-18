@@ -14,7 +14,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --page: #f4f6fa;
   --panel: #fff;
   --ink: #161f34;
@@ -36,25 +36,24 @@
   --shadow: 0 2px 4px #1c376003, 0 4px 14px #24375b04;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #10131e;
-    --panel: #1a2030;
-    --ink: #f6f8ff;
-    --soft-ink: #b6c1d9;
-    --muted-ink: #a9b6cf;
-    --line: #2a3347;
-    --segment: #242c40;
-    --control: #252e44;
-    --selected: #364461;
-    --brand: #9eb9ff;
-    --brand-bg: #28385c;
-    --warning: #ffcd8a;
-    --warning-bg: #422f24;
-    --on: #ffc956;
-    --off: #788bb5;
-    --shadow: none;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #10131e;
+  --panel: #1a2030;
+  --ink: #f6f8ff;
+  --soft-ink: #b6c1d9;
+  --muted-ink: #a9b6cf;
+  --line: #2a3347;
+  --segment: #242c40;
+  --control: #252e44;
+  --selected: #364461;
+  --brand: #9eb9ff;
+  --brand-bg: #28385c;
+  --warning: #ffcd8a;
+  --warning-bg: #422f24;
+  --on: #ffc956;
+  --off: #788bb5;
+  --shadow: none;
 }
 
 html { background: var(--page); }
@@ -154,7 +153,17 @@ p { text-wrap: pretty; }
 }
 
 .icon-button { width: 44px; height: 44px; border-radius: 50%; color: var(--ink); }
-.refresh { grid-area: refresh; }
+.header-actions { grid-area: refresh; display: flex; gap: 8px; align-items: center; }
+.theme-picker { position: relative; }
+.theme-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.theme-picker:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+[data-theme='dark'] .theme-light, [data-theme='light'] .theme-dark { display: none; }
+@media (max-width: 359px) {
+  .header-actions { gap: 4px; }
+  .brand { column-gap: 5px; }
+  .brand h1 { font-size: 1.3rem; }
+  .city { margin: 0; padding-left: 6px; font-size: .8rem; }
+}
 .filters { grid-area: filters; gap: 12px; font-size: .9375rem; font-weight: 620; }
 .providers, .group-trigger { flex: 1; min-width: 0; border-radius: 16px; }
 .providers { background: var(--segment); padding: 4px; }
@@ -214,6 +223,14 @@ body:has(.group-picker[open]) { overflow: hidden; }
 .group-grid button[aria-pressed='true'], .week button[aria-pressed='true'] {
   background: var(--active-fill);
   color: white;
+}
+.group-trigger:focus-visible, .group-grid button:focus-visible, .address-link:focus-visible,
+.providers button:focus-visible, .day-switch button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -4px;
+}
+.group-grid button[aria-pressed='true']:focus-visible, .providers button[aria-pressed='true']:focus-visible {
+  outline-color: white;
 }
 
 .dashboard {
@@ -548,12 +565,10 @@ footer a { gap: 5px; min-height: 44px; font-weight: 530; }
 @keyframes rotate { to { transform: rotate(360deg); } }
 @keyframes slide-up { from { transform: translateY(20%); opacity: 0; } }
 
-@media (prefers-color-scheme: dark) {
-  [data-slot-type='Definite'] { --tint: #323e58; --icon: #c6d6fb; }
-  [data-slot-type='NotPlanned'] { --tint: #493823; --icon: #ffcd6c; }
-  [data-slot-type='Possible'] { --tint: #412e63; --icon: #d7b8ff; }
-  .now-dot { background: var(--brand); }
-}
+[data-theme='dark'] [data-slot-type='Definite'] { --tint: #323e58; --icon: #c6d6fb; }
+[data-theme='dark'] [data-slot-type='NotPlanned'] { --tint: #493823; --icon: #ffcd6c; }
+[data-theme='dark'] [data-slot-type='Possible'] { --tint: #412e63; --icon: #d7b8ff; }
+[data-theme='dark'] .now-dot { background: var(--brand); }
 
 @media (hover: hover) {
   .providers button[aria-pressed='false']:hover,
@@ -615,7 +630,7 @@ footer a { gap: 5px; min-height: 44px; font-weight: 530; }
   .brand img { width: 42px; }
   .brand h1 { font-size: 1.8rem; }
   .filters { gap: 12px; }
-  .refresh { height: 50px; width: 50px; }
+  .header-actions .icon-button { height: 50px; width: 50px; }
   .dashboard {
     grid-template-areas: 'hero plan' 'forecast plan' '. plan';
     grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
@@ -664,4 +679,57 @@ footer a { gap: 5px; min-height: 44px; font-weight: 530; }
     animation-duration: 0s !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* Address lookup uses the same sheet as manual group selection. */
+.address-link, .address-input, .address-choice, .address-city,
+.address-apply, .street-list button, .address-results p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.address-link, .address-input, .address-choice, .address-apply {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  min-height: 50px;
+  font-weight: 600;
+  text-align: left;
+}
+.address-link, .address-choice {
+  color: var(--brand);
+  background: var(--brand-bg);
+}
+.address-link { margin-bottom: 14px; font-size: .94rem; }
+.address-link svg:last-child, .address-choice svg { margin-left: auto; }
+.address-search { display: grid; gap: 10px; }
+.address-city { color: var(--soft-ink); font-size: .9rem; margin-bottom: 4px; }
+.address-choice { font-size: .94rem; }
+.address-input { background: var(--control); color: var(--soft-ink); }
+.address-input:focus-within { outline: 2px solid var(--brand); }
+.address-input input {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  outline: none;
+}
+.address-input input::placeholder { color: var(--soft-ink); }
+.address-results { min-height: 116px; max-height: min(38dvh, 310px); overflow: auto; overscroll-behavior: contain; padding: 3px; }
+.address-results p { color: var(--soft-ink); font-size: .9rem; padding: 10px 0; }
+.address-results button:focus-visible { outline-offset: -3px; }
+.street-list button { justify-content: space-between; text-align: left; width: 100%; min-height: 50px; padding: 10px 4px; }
+.street-list li + li { border-top: 1px solid var(--line); }
+.street-list svg { color: var(--soft-ink); }
+.house-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(62px,1fr)); gap: 8px; }
+.house-list button { border-radius: 12px; font-weight: 600; background: var(--control); min-height: 48px; width: 100%; padding: 6px; }
+.address-apply { background: var(--active-fill); color: white; justify-content: center; }
+@media (hover: hover) {
+  .address-link:hover, .street-list button:hover, .house-list button:hover, .address-choice:hover { color: var(--brand); background: var(--segment); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .address-link { min-height: 44px; padding-block: 8px; margin-bottom: 8px; }
+  .group-picker:has(.address-link) .group-grid button { min-height: 42px; }
+  .group-picker:has(.address-link) .picker-heading { padding-block: 6px; }
 }
